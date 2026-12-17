@@ -1,0 +1,96 @@
+﻿=== Thoi diem ===
+2026-12-16 19:09:12 +07:00
+=== He dieu hanh ===
+
+
+Caption     : Microsoft Windows 11 Pro
+Version     : 10.0.26300
+BuildNumber : 26300
+
+
+
+
+=== CPU / RAM ===
+
+
+Name                      : 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+
+
+
+
+RAM (GB): 31.7
+=== Docker ===
+Docker version 29.10.2, build 57d3ebd
+Docker Compose version v5.8.1
+=== Image va digest ===
+CONTAINER           REPOSITORY              TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+waf-lab-backend-1   python                  3.12-slim           linux/amd64         5b5fe805d367        177MB               3 weeks ago
+waf-lab-waf-1       owasp/modsecurity-crs   4.25-nginx-lts      linux/amd64         a539844b166b        347MB               42 hours ago
+owasp/modsecurity-crs@sha256:a539844b166b52266de80fde1e34be4f44e13a7195fd1d776d27652bb8dee397
+=== Nginx trong container WAF ===
+docker : nginx version: nginx/1.30.9
+At D:\waf-lab\scripts\env_info.ps1:25 char:2
++ (docker compose exec -T waf nginx -v 2>&1 | Out-String) | Out-File -A ...
++  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (nginx version: nginx/1.30.9:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+=== Cau hinh compose dang dung ===
+name: waf-lab
+services:
+  backend:
+    command:
+      - python
+      - -u
+      - /app/app.py
+    image: python:3.12-slim
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: D:\waf-lab\app\app.py
+        target: /app/app.py
+        read_only: true
+        bind: {}
+    expose:
+      - "8081"
+  waf:
+    environment:
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      BACKEND: http://backend:8081
+      BLOCKING_PARANOIA: "1"
+      DETECTION_PARANOIA: "1"
+      MODSEC_RULE_ENGINE: DetectionOnly
+      PORT: "8080"
+      SERVER_NAME: localhost
+    image: owasp/modsecurity-crs:4.25-nginx-lts
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: D:\waf-lab\rules\REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
+        target: /etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
+        read_only: true
+        bind: {}
+      - type: bind
+        source: D:\waf-lab\nginx\ratelimit.conf
+        target: /etc/nginx/conf.d/ratelimit.conf
+        read_only: true
+        bind: {}
+    depends_on:
+      backend:
+        condition: service_started
+        required: true
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8080
+        published: "8080"
+        protocol: tcp
+networks:
+  default:
+    name: waf-lab_default

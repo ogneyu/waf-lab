@@ -1,0 +1,1 @@
+﻿waf-1  | 172.18.0.1 - - [16/Dec/2026:12:09:36 +0000] "GET /search?q=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E HTTP/1.1" 200 87 "-" "curl/8.23.0" "-"

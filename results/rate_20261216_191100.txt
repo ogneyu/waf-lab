@@ -1,0 +1,6 @@
+﻿R01 rate test - 20261216_191100
+count=60
+elapsed_s=1.16
+HTTP 200: 32 lan
+HTTP 429: 28 lan
+backend_seen=32

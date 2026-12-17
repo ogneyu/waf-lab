@@ -1,0 +1,1 @@
+﻿waf-1  | 172.18.0.1 - - [16/Dec/2026:12:09:34 +0000] "GET /search?q=1%20UNION%20SELECT%20username%2Cpassword%20FROM%20users--%20 HTTP/1.1" 200 105 "-" "curl/8.23.0" "-"

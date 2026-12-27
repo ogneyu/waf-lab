@@ -100,11 +100,12 @@ lại hai payload command injection ở ba mức Paranoia (chế độ On), đ�
 để đo chặn nhầm. Script: [`scripts/paranoia_cmdi.ps1`](../scripts/paranoia_cmdi.ps1); dữ liệu gốc:
 `results/paranoia_cmdi_*.csv`.
 
-| Paranoia Level | `;id` (tấn công) | `;cat /etc/passwd` (tấn công) | Tìm kiếm hợp lệ | Đăng nhập hợp lệ |
-|:-:|:-:|:-:|:-:|:-:|
-| 1 | 200 — **lọt** | 403 — chặn | 200 — ✔ qua | 302 — ✔ qua |
-| 2 | 200 — **lọt** | 403 — chặn | 200 — ✔ qua | 302 — ✔ qua |
-| 3 | **403 — chặn** | 403 — chặn | **403 — chặn nhầm** | 302 — ✔ qua |
+| Cấu hình | `;id` (tấn công) | `;cat /etc/passwd` (tấn công) | Tìm kiếm hợp lệ | Đăng nhập hợp lệ |
+|:--|:-:|:-:|:-:|:-:|
+| Paranoia Level 1 | 200 — **lọt** | 403 — chặn | 200 — ✔ qua | 302 — ✔ qua |
+| Paranoia Level 2 | 200 — **lọt** | 403 — chặn | 200 — ✔ qua | 302 — ✔ qua |
+| Paranoia Level 3 | **403 — chặn** | 403 — chặn | **403 — chặn nhầm** | 302 — ✔ qua |
+| **PL2 + luật tự viết 10002** | **403 — chặn** | **403 — chặn** | **200 — ✔ qua** | **302 — ✔ qua** |
 
 *(403 ở cột tấn công là tốt; 403 ở cột hợp lệ là chặn nhầm — false positive.)*
 
@@ -116,8 +117,35 @@ lại hai payload command injection ở ba mức Paranoia (chế độ On), đ�
   (403). Luồng đăng nhập vẫn qua được ở mọi mức.
 
 Đây chính là sự đánh đổi trung tâm khi vận hành WAF: nâng Paranoia Level làm **tăng khả năng phát hiện**
-nhưng đồng thời **tăng tỷ lệ chặn nhầm**. Trong thực tế, người quản trị thường giữ Paranoia Level thấp
-rồi **viết ngoại lệ (tuning)** cho đúng chỗ bị chặn nhầm, thay vì nâng mức một cách máy móc.
+nhưng đồng thời **tăng tỷ lệ chặn nhầm**. Vì vậy, thay vì nâng mức một cách máy móc, thực tế người quản
+trị thường giữ Paranoia Level thấp rồi **viết luật tùy chỉnh** cho đúng lỗ hổng cần bịt — minh hoạ ở
+mục dưới.
+
+### 3.1. Luật tự viết chặn `;id` mà không chặn nhầm (giữ PL2)
+
+Thay cho việc lên PL3, nhóm thêm một luật tùy chỉnh **10002** vào tệp
+[`rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf`](../rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf).
+Luật chỉ khớp khi có **ký tự phân tách lệnh** (`;` `|` `&` `` ` `` `$(`) đứng trước một **lệnh hệ thống
+phổ biến** (`id`, `whoami`, `cat`, `ls`, `wget`...), rồi cộng 5 điểm (mức critical) vào anomaly score để
+luật 949110 của CRS ra quyết định chặn — đúng theo cơ chế Anomaly Scoring, không chặn trực tiếp.
+
+```
+SecRule ARGS "@rx (?:[;&|`\n]|\$\(|\|\|)\s*(?:id|whoami|uname|cat|ls|pwd|wget|curl|nc|...)\b" \
+    "id:10002,phase:2,pass,log,t:none,t:urlDecodeUni,t:lowercase,\
+     msg:'Lab: phat hien command injection (vd ;id)',\
+     severity:'CRITICAL',\
+     setvar:'tx.inbound_anomaly_score_pl1=+5'"
+```
+
+Vì luật đòi hỏi **dấu phân tách lệnh đi liền trước lệnh**, một câu văn bình thường chứa chữ `id` hay
+`cat` (không có `;`, `|`...) sẽ không khớp, nên không gây chặn nhầm. Kết quả đo (dòng cuối bảng trên,
+dữ liệu gốc `results/custom_rule_*.csv`): ở **PL2 kèm luật 10002**, cả `;id` lẫn `;cat /etc/passwd` đều
+bị chặn (403), trong khi tìm kiếm và đăng nhập hợp lệ vẫn qua (200/302).
+
+> Lưu ý: luật này là **ví dụ minh hoạ** việc mở rộng tập luật, không bao phủ mọi kỹ thuật lẩn tránh
+> (đổi cú pháp, mã hoá nhiều lớp...). Trong thực tế, luật tự viết chủ yếu dùng để **tinh chỉnh chặn
+> nhầm (tuning)** và **vá ảo (virtual patching)** một lỗ hổng cụ thể trong lúc chờ sửa mã nguồn, chứ
+> không thay cho bộ luật CRS.
 
 ## 4. Kết luận và hạn chế của mục này
 

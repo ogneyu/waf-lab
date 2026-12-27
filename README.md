@@ -163,8 +163,9 @@ Kết quả (27/12/2026):
 | A3. Dò quét (`nikto`) | 7792 yêu cầu, 10 phát hiện | Bị làm chậm, **hết giờ 60 s chưa xong** |
 
 Bảng đánh đổi Paranoia Level (command injection, chế độ On): PL1–2 bỏ sót `;id` nhưng không chặn nhầm;
-PL3 chặn được `;id` nhưng **chặn nhầm** một yêu cầu hợp lệ. WAF là **một lớp** phòng thủ, không thay thế
-việc sửa lỗi trong mã nguồn.
+PL3 chặn được `;id` nhưng **chặn nhầm** một yêu cầu hợp lệ. Thay vì nâng PL, thêm **luật tự viết 10002**
+(`scripts\custom_rule_test.ps1`) thì ở **PL2** chặn được cả `;id` lẫn `;cat /etc/passwd` mà **vẫn không
+chặn nhầm** người dùng hợp lệ. WAF là **một lớp** phòng thủ, không thay thế việc sửa lỗi trong mã nguồn.
 
 ---
 

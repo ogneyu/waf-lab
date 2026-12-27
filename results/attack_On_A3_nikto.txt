@@ -1,0 +1,28 @@
+﻿=== nikto quet http://waf:8080 (qua WAF)
+- Nikto v2.6.1
+---------------------------------------------------------------------------
++ Target IP:          172.20.0.2
++ Target Hostname:    waf
++ Target Port:        8080
++ Platform:           Linux/Unix
++ Start Time:         2026-12-27 05:30:18 (GMT0)
+---------------------------------------------------------------------------
++ Server: nginx
++ [000287] /: Retrieved x-powered-by header: PHP/8.6.0.
++ [000287] /server-status: Retrieved access-control-allow-origin header: \*.
++ No CGI Directories found (use '-C all' to force check all possible dirs). CGI tests skipped.
++ [013587] /: Suggested security header missing: content-security-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
++ [013587] /: Suggested security header missing: x-content-type-options. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options
++ [013587] /: Suggested security header missing: strict-transport-security. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security
++ [013587] /: Suggested security header missing: referrer-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy
++ [013587] /: Suggested security header missing: permissions-policy. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy
++ [006333] /login.php: Admin login page/section found.
++ ERROR: Host maximum execution time of 60 seconds reached
++ Scan terminated: 0 errors and 8 items reported on the remote host
++ End Time:           2026-12-27 05:31:19 (GMT0) (61 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
+----------------------------------------
+So dong ket qua (+): 19
+RESULT=SCAN_COMPLETED  (nikto quet duoc, 19 muc)
+

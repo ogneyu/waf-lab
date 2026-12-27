@@ -1,0 +1,72 @@
+# compose.dvwa.yaml - Chuoi tan cong thuc te: attacker (Kali) -> waf (ModSecurity+CRS) -> DVWA -> MariaDB
+#
+# Hai mang tach biet:
+#   edge     : attacker <-> waf        (Kali CHI thay WAF)
+#   internal : waf <-> dvwa <-> db     (DVWA va DB khong lo ra ngoai, khong map ra may that)
+#
+# Che do WAF lay tu bien WAF_MODE (Off | DetectionOnly | On), mac dinh Off.
+# Muc dich: so sanh hau qua khi TAT va BAT WAF tren cung mot ung dung co lo hong that.
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: "rootpw"
+      MARIADB_DATABASE: "dvwa"
+      MARIADB_USER: "dvwa"
+      MARIADB_PASSWORD: "p@ssw0rd"
+    networks:
+      - internal
+
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    depends_on:
+      - db
+    environment:
+      DB_SERVER: "db"
+      DB_DATABASE: "dvwa"
+      DB_USER: "dvwa"
+      DB_PASSWORD: "p@ssw0rd"
+      DEFAULT_SECURITY_LEVEL: "low"   # muc de khai thac, dung cho hoc tap
+    networks:
+      - internal     # KHONG mo cong ra may that: moi truy cap phai qua WAF
+
+  waf:
+    image: owasp/modsecurity-crs:4.25-nginx-lts
+    depends_on:
+      - dvwa
+    ports:
+      - "127.0.0.1:8080:8080"   # chi may cua ban truy cap duoc
+    environment:
+      BACKEND: "http://dvwa:80"
+      PORT: "8080"
+      SERVER_NAME: "localhost"
+      MODSEC_RULE_ENGINE: "${WAF_MODE:-Off}"   # Off | DetectionOnly | On
+      BLOCKING_PARANOIA: "${WAF_PARANOIA:-1}"
+      DETECTION_PARANOIA: "${WAF_PARANOIA:-1}"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      # Giu nguyen body lon de upload/khai thac di qua duoc
+      MODSEC_REQ_BODY_LIMIT: "13107200"
+      MODSEC_REQ_BODY_NOFILES_LIMIT: "131072"
+    volumes:
+      - ./rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+    networks:
+      - edge
+      - internal
+
+  attacker:
+    image: kalilinux/kali-rolling:latest
+    depends_on:
+      - waf
+    # Giu container song de exec cac cong cu tan cong vao
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./attack:/attack:ro
+      - ./results:/results
+    networks:
+      - edge     # CHI thay WAF, dung vai tro may tan cong ben ngoai
+
+networks:
+  edge:
+  internal:

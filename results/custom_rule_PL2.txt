@@ -1,0 +1,1 @@
+﻿MAL1_id=403 MAL2_passwd=403 BEN1_search=200 BEN2_login=302

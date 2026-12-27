@@ -1,0 +1,7 @@
+﻿"mode","scenario","mo_ta","ket_qua"
+"Off","A1_sqlmap","SQL Injection - danh cap bang users (sqlmap)","DATA_STOLEN"
+"Off","A2_cmdi","Command Injection - chay lenh he thong (RCE)","RCE"
+"Off","A3_nikto","Do quet lo hong web (nikto)","SCAN_COMPLETED"
+"On","A1_sqlmap","SQL Injection - danh cap bang users (sqlmap)","BLOCKED"
+"On","A2_cmdi","Command Injection - chay lenh he thong (RCE)","RCE"
+"On","A3_nikto","Do quet lo hong web (nikto)","SCAN_COMPLETED"

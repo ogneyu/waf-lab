@@ -136,9 +136,41 @@ Bật WAF làm median tăng khoảng **4.6 ms**. Con số này nhỏ so với đ
 
 ---
 
+---
+
+## Thực nghiệm chuỗi tấn công thực tế (WAF bảo vệ DVWA)
+
+Ngoài lab trên (backend giả lập), có thêm một thực nghiệm dùng **ứng dụng có lỗ hổng thật** (DVWA) và
+**công cụ tấn công thật** (sqlmap, nikto, command injection) để so sánh hậu quả khi **tắt** và **bật**
+WAF. Mô hình: `attacker (Kali) → waf → DVWA → MariaDB`, hai mạng Docker tách biệt (máy tấn công chỉ thấy
+WAF). Chi tiết và phân tích: [`docs/thuc-nghiem-chuoi-tan-cong.md`](docs/thuc-nghiem-chuoi-tan-cong.md).
+
+```powershell
+docker compose -p wafdvwa -f compose.dvwa.yaml up -d      # dung stack DVWA
+# (khoi tao DB DVWA: dang nhap admin/password roi bam "Create / Reset Database" tai /setup.php)
+docker compose -p wafdvwa -f compose.dvwa.yaml exec attacker sh -c 'apt-get update && apt-get install -y sqlmap nikto hydra curl'
+powershell -ExecutionPolicy Bypass -File .\scripts\run_attack_chain.ps1   # 3 kich ban x Off/On
+powershell -ExecutionPolicy Bypass -File .\scripts\paranoia_cmdi.ps1      # bang danh doi Paranoia Level
+docker compose -p wafdvwa -f compose.dvwa.yaml down -v
+```
+
+Kết quả (27/12/2026):
+
+| Kịch bản | Tắt WAF | Bật WAF (On, PL1) |
+|---|---|---|
+| A1. SQL Injection (`sqlmap`) | Lấy trọn bảng `users` + bẻ 4 mật khẩu | **Bị chặn** (403 × 294 lần) |
+| A2. Command Injection | Chạy được `id` và `cat /etc/passwd` | Chặn `/etc/passwd`, **`;id` vẫn lọt** |
+| A3. Dò quét (`nikto`) | 7792 yêu cầu, 10 phát hiện | Bị làm chậm, **hết giờ 60 s chưa xong** |
+
+Bảng đánh đổi Paranoia Level (command injection, chế độ On): PL1–2 bỏ sót `;id` nhưng không chặn nhầm;
+PL3 chặn được `;id` nhưng **chặn nhầm** một yêu cầu hợp lệ. WAF là **một lớp** phòng thủ, không thay thế
+việc sửa lỗi trong mã nguồn.
+
+---
+
 ## Giới hạn
 
-- Backend là ứng dụng giả lập, không có lỗ hổng thật. Lab chỉ đo khả năng **nhận diện payload** của WAF, không đo việc khai thác.
+- Backend (lab gốc) là ứng dụng giả lập, không có lỗ hổng thật. Lab đó chỉ đo khả năng **nhận diện payload** của WAF, không đo việc khai thác — phần thực nghiệm DVWA ở trên bổ sung đúng khía cạnh này.
 - Bộ kịch bản nhỏ (6 tấn công, 6 hợp lệ) và chỉ dùng payload phổ biến, chưa thử các kỹ thuật lẩn tránh (encoding, phân mảnh...).
 - Chỉ thử paranoia level 1 với ngưỡng 5.
 - Độ trễ đo trên một máy, trong localhost, và có ảnh hưởng của lớp ảo hóa WSL 2.

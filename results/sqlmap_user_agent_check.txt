@@ -1,0 +1,4 @@
+# So sanh User-Agent tren cung WAF On, PL1, CRS goc (27/12/2026)
+T1 UA sqlmap, id=1 hop le -> HTTP 403
+T2 UA trinh duyet, id=1 hop le -> HTTP 200
+T3 UA trinh duyet, id=1' UNION SELECT user,password FROM users-- - -> HTTP 403
